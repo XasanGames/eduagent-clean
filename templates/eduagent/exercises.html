@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Задания - Falak{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-tasks me-2"></i>Задания</h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createExerciseModal">
+                        <i class="fas fa-plus me-1"></i>Создать задание
+                    </button>
+                    <select class="form-select form-select-sm" id="categoryFilter" style="width: 150px;">
+                        <option value="">Все категории</option>
+                        <option value="python">Python</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="html">HTML/CSS</option>
+                        <option value="django">Django</option>
+                        <option value="algorithm">Алгоритмы</option>
+                        <option value="math">Математика</option>
+                    </select>
+                    <select class="form-select form-select-sm" id="difficultyFilter" style="width: 120px;">
+                        <option value="">Все уровни</option>
+                        <option value="easy">Легкий</option>
+                        <option value="medium">Средний</option>
+                        <option value="hard">Сложный</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ exercises|length }}</h4>
+                            <small>Всего заданий</small>
+                        </div>
+                        <i class="fas fa-tasks fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ completed_exercises|length }}</h4>
+                            <small>Выполнено</small>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">
+                                {% for exercise in exercises %}
+                                    {% if exercise.category == 'math' %}{{ forloop.counter }}{% if not forloop.last %}, {% endif %}{% endif %}
+                                {% endfor %}
+                            </h4>
+                            <small>Математика</small>
+                        </div>
+                        <i class="fas fa-calculator fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">
+                                {% for exercise in exercises %}
+                                    {% if exercise.category == 'python' %}{{ forloop.counter }}{% if not forloop.last %}, {% endif %}{% endif %}
+                                {% endfor %}
+                            </h4>
+                            <small>Python</small>
+                        </div>
+                        <i class="fab fa-python fa-2x opacity-75"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список заданий -->
+    <div class="row" id="exercisesList">
+        {% for exercise in exercises %}
+        <div class="col-lg-4 col-md-6 mb-4 exercise-item" 
+             data-category="{{ exercise.category }}" 
+             data-difficulty="{{ exercise.difficulty }}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-{{ exercise.difficulty|yesno:'success,warning,danger' }} rounded-pill">
+                            {{ exercise.get_difficulty_display }}
+                        </span>
+                        <span class="badge bg-primary rounded-pill">{{ exercise.points }} очков</span>
+                    </div>
+                    
+                    <h5 class="card-title">{{ exercise.title }}</h5>
+                    <p class="card-text text-muted">{{ exercise.description|truncatewords:20 }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <span class="badge bg-{{ exercise.category|yesno:'primary,secondary,info,danger,warning,success' }} rounded-pill">
+                            {{ exercise.get_category_display }}
+                        </span>
+                        <div class="d-flex gap-1">
+                            {% if exercise.id in completed_exercises %}
+                            <span class="text-success">
+                                <i class="fas fa-check-circle"></i> Выполнено
+                            </span>
+                            {% else %}
+                            <a href="{% url 'exercise_detail' exercise.id %}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-play me-1"></i>Начать
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'exercise_detail' exercise.id %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form method="post" action="{% url 'exercise_delete' exercise.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Вы уверены, что хотите удалить это задание?')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                <h4>Заданий пока нет</h4>
+                <p class="text-muted">Задания появятся здесь позже</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Create Exercise Modal -->
+<div class="modal" id="createExerciseModal" tabindex="-1" aria-labelledby="createExerciseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createExerciseModalLabel">Создать новое задание</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'exercises' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="exerciseTitle" class="form-label">Название задания</label>
+                            <input type="text" class="form-control" id="exerciseTitle" name="title" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="exerciseDescription" class="form-label">Описание</label>
+                            <textarea class="form-control" id="exerciseDescription" name="description" rows="3" required></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="exerciseCategory" class="form-label">Категория</label>
+                            <select class="form-select" id="exerciseCategory" name="category" required>
+                                <option value="">Выберите категорию</option>
+                                <option value="python">Python</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="html">HTML/CSS</option>
+                                <option value="django">Django</option>
+                                <option value="algorithm">Алгоритмы</option>
+                                <option value="math">Математика</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="exerciseDifficulty" class="form-label">Сложность</label>
+                            <select class="form-select" id="exerciseDifficulty" name="difficulty" required>
+                                <option value="">Выберите сложность</option>
+                                <option value="easy">Легкий</option>
+                                <option value="medium">Средний</option>
+                                <option value="hard">Сложный</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="exercisePoints" class="form-label">Очки</label>
+                            <input type="number" class="form-control" id="exercisePoints" name="points" min="1" value="10" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="exerciseSolution" class="form-label">Решение (опционально)</label>
+                            <textarea class="form-control" id="exerciseSolution" name="solution" rows="4" placeholder="Пример решения или правильный ответ"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Создать задание
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const categoryFilter = document.getElementById('categoryFilter');
+    const difficultyFilter = document.getElementById('difficultyFilter');
+    const exercises = document.querySelectorAll('.exercise-item');
+    
+    function filterExercises() {
+        const category = categoryFilter.value;
+        const difficulty = difficultyFilter.value;
+        
+        exercises.forEach(exercise => {
+            const exerciseCategory = exercise.dataset.category;
+            const exerciseDifficulty = exercise.dataset.difficulty;
+            
+            const categoryMatch = !category || exerciseCategory === category;
+            const difficultyMatch = !difficulty || exerciseDifficulty === difficulty;
+            
+            if (categoryMatch && difficultyMatch) {
+                exercise.style.display = 'block';
+            } else {
+                exercise.style.display = 'none';
+            }
+        });
+    }
+    
+    categoryFilter.addEventListener('change', filterExercises);
+    difficultyFilter.addEventListener('change', filterExercises);
+});
+</script>
+{% endblock %}

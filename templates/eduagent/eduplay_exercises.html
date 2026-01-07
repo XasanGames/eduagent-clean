@@ -1,0 +1,755 @@
+{% extends 'base.html' %}
+
+{% block title %}Школьный городок - Falak{% endblock %}
+
+{% block extra_css %}
+<style>
+/* EduPlay стили */
+.town-container {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 60vh;
+    border-radius: 20px;
+    padding: 40px;
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+}
+
+.town-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="white" opacity="0.3"/><circle cx="80" cy="30" r="1" fill="white" opacity="0.3"/><circle cx="50" cy="70" r="1.5" fill="white" opacity="0.3"/></svg>');
+    pointer-events: none;
+}
+
+.building {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.building:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.building-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    display: block;
+}
+
+.building-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.building-description {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 15px;
+}
+
+.building-stats {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 20px;
+    font-weight: bold;
+    color: #007bff;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #666;
+}
+
+.level-indicator {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.random-examples-section {
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+}
+
+.example-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.example-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    border-color: #007bff;
+}
+
+.example-card.solved {
+    border-color: #28a745;
+    background: linear-gradient(135deg, #f8fff8 0%, #e8f5e8 100%);
+}
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    /* animation: fadeIn 0.3s ease; */
+}
+
+.popup-content {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+    position: relative;
+    animation: slideUp 0.4s ease;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.popup-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: #f0f0f0;
+    border: none;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.3s ease;
+}
+
+.popup-close:hover {
+    background: #e0e0e0;
+    transform: rotate(90deg);
+}
+
+.popup-question {
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+    margin: 20px 0;
+    line-height: 1.4;
+}
+
+.popup-input {
+    width: 100%;
+    padding: 15px;
+    font-size: 18px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    text-align: center;
+    margin: 20px 0;
+    transition: border-color 0.3s ease;
+}
+
+.popup-input:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.popup-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.popup-btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+}
+
+.popup-btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.popup-btn-secondary {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.popup-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+} */
+
+@keyframes slideUp {
+    from { 
+        transform: translateY(50px);
+        opacity: 0;
+    }
+    to { 
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.popup-input.shake {
+    animation: shake 0.5s ease;
+}
+
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 15px 20px;
+    border-radius: 10px;
+    color: white;
+    font-weight: 600;
+    z-index: 10000;
+    animation: slideInRight 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.notification-success {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.notification-error {
+    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.user-stats {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card {
+    text-align: center;
+    padding: 15px;
+}
+
+.stat-card h3 {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.stat-card p {
+    font-size: 14px;
+    color: #666;
+    margin: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-school me-2"></i>Школьный городок</h2>
+        </div>
+    </div>
+
+    <!-- Здания городка -->
+    <div class="town-container">
+        <div class="row">
+            {% for building_type, building_data in buildings.items %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="building" onclick="showBuildingExercises('{{ building_type }}')">
+                    <div class="level-indicator">{{ building_data.level }}</div>
+                    <span class="building-icon">{{ building_data.icon }}</span>
+                    <h5 class="building-title">{{ building_data.name }}</h5>
+                    <p class="building-description">{{ building_data.description }}</p>
+                    <div class="building-stats">
+                        <div class="stat-item">
+                            <div class="stat-number">{{ building_data.exercises_count }}</div>
+                            <div class="stat-label">Заданий</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">{{ building_data.completed_count }}</div>
+                            <div class="stat-label">Выполнено</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Случайные примеры -->
+    <div class="random-examples-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3><i class="fas fa-random me-2"></i>Случайные примеры</h3>
+            <div>
+                <button class="btn btn-warning me-2" onclick="regenerateExamples()">
+                    <i class="fas fa-dice me-1"></i>Перегенерировать
+                </button>
+                <button class="btn btn-primary" onclick="loadExamples()">
+                    <i class="fas fa-sync-alt me-1"></i>Обновить
+                </button>
+            </div>
+        </div>
+        
+        <div class="row" id="examplesContainer">
+            <div class="col-12">
+                <div class="text-center py-3">
+                    <i class="fas fa-spinner fa-spin fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">Загрузка примеров...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pop-up окно для примера -->
+<div class="popup-overlay" id="popupOverlay">
+    <div class="popup-content">
+        <button class="popup-close" onclick="closePopup()">×</button>
+        
+        <div class="popup-question" id="questionText">Загрузка...</div>
+        
+        <input type="text" class="popup-input" id="answerInput" placeholder="Ваш ответ" autocomplete="off">
+        
+        <div class="popup-buttons">
+            <button class="popup-btn popup-secondary" onclick="skipExample()">
+                <i class="fas fa-forward me-1"></i>Пропустить
+            </button>
+            <button class="popup-btn popup-primary" onclick="checkAnswer()">
+                <i class="fas fa-check me-1"></i>Проверить
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Pop-up окно для заданий -->
+<div class="popup-overlay" id="exercisePopupOverlay">
+    <div class="popup-content" style="max-width: 700px;">
+        <button class="popup-close" onclick="closeExercisePopup()">×</button>
+        
+        <div class="popup-badges">
+            <span class="popup-badge popup-success" id="exerciseCategory">Категория</span>
+            <span class="popup-badge popup-error" id="exerciseDifficulty">Сложность</span>
+            <span class="popup-badge popup-coins" id="exercisePoints">Очки</span>
+        </div>
+        
+        <h4 class="popup-question" id="exerciseTitle">Загрузка...</h4>
+        
+        <div class="popup-hint" id="exerciseDescription"></div>
+        
+        <div id="exerciseContent">
+            <!-- Динамический контент задания -->
+        </div>
+        
+        <div class="popup-buttons">
+            <button class="popup-btn popup-secondary" onclick="closeExercisePopup()">
+                <i class="fas fa-times me-1"></i>Закрыть
+            </button>
+            <button class="popup-btn popup-primary" onclick="submitExercise()">
+                <i class="fas fa-check me-1"></i>Проверить
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let examples = [];
+let currentExampleIndex = 0;
+let correctAnswers = 0;
+let totalAnswers = 0;
+let totalCoins = 0;
+let solvedExamples = new Set();
+let currentExercise = null;
+
+// Загрузка примеров с сервера через REST API
+async function loadExamples() {
+    try {
+        const response = await fetch('/random-examples/');
+        const data = await response.json();
+        
+        if (data.success) {
+            examples = data.examples;
+            displayExamples();
+            console.log('Загружено примеров:', data.total_count, 'из источника:', data.source);
+        } else {
+            console.error('API Error:', data.message);
+            showNotification('Не удалось загрузить примеры: ' + data.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error loading examples:', error);
+        showNotification('Не удалось загрузить примеры', 'error');
+    }
+}
+
+// Перегенерировать примеры
+async function regenerateExamples() {
+    try {
+        const response = await fetch('/random-examples/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+            examples = data.examples;
+            displayExamples();
+            showNotification('🎲 Примеры перегенерированы!', 'success');
+            console.log('Перегенерировано примеров:', data.total_count);
+        } else {
+            showNotification('Ошибка перегенерации: ' + data.message, 'error');
+        }
+    } catch (error) {
+        console.error('Error regenerating examples:', error);
+        showNotification('Не удалось перегенерировать примеры', 'error');
+    }
+}
+
+// Получить статистику примеров
+async function getExamplesStats() {
+    try {
+        const response = await fetch('/examples-stats/');
+        const data = await response.json();
+        
+        if (data.success) {
+            console.log('Статистика примеров:', data.stats);
+            return data.stats;
+        }
+    } catch (error) {
+        console.error('Error getting stats:', error);
+    }
+    return null;
+}
+
+// Отображение примеров
+function displayExamples() {
+    const container = document.getElementById('examplesContainer');
+    container.innerHTML = '';
+    
+    examples.forEach((example, index) => {
+        const card = document.createElement('div');
+        card.className = 'col-md-6 col-lg-4 mb-3';
+        card.innerHTML = `
+            <div class="example-card ${solvedExamples.has(example.id) ? 'solved' : ''}" onclick="showExample(${index})">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-primary">${example.category}</span>
+                    <span class="badge bg-${example.difficulty === 'easy' ? 'success' : example.difficulty === 'medium' ? 'warning' : 'danger'}">${example.difficulty}</span>
+                    <span class="badge bg-warning"><i class="fas fa-coins me-1"></i>${example.coins}</span>
+                </div>
+                <h6 class="card-title">${example.question}</h6>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">${example.hint || ''}</small>
+                    <button class="btn btn-primary btn-sm" onclick="event.stopPropagation(); showExample(${index})">
+                        <i class="fas fa-play me-1"></i>Решить
+                    </button>
+                </div>
+                ${solvedExamples.has(example.id) ? '<div class="text-success mt-2"><i class="fas fa-check-circle"></i> Решено</div>' : ''}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// Показать пример в pop-up окне
+function showExample(index) {
+    currentExampleIndex = index;
+    const example = examples[index];
+    
+    document.getElementById('questionText').textContent = example.question;
+    document.getElementById('answerInput').value = '';
+    document.getElementById('answerInput').focus();
+    
+    // Показываем pop-up
+    const overlay = document.getElementById('popupOverlay');
+    overlay.style.display = 'flex';
+}
+
+// Закрыть pop-up
+function closePopup() {
+    const overlay = document.getElementById('popupOverlay');
+    overlay.style.display = 'none';
+}
+
+// Проверка ответа
+function checkAnswer() {
+    const answer = document.getElementById('answerInput').value.trim();
+    const example = examples[currentExampleIndex];
+    
+    if (!answer) {
+        document.getElementById('answerInput').classList.add('shake');
+        setTimeout(() => {
+            document.getElementById('answerInput').classList.remove('shake');
+        }, 500);
+        return;
+    }
+    
+    if (answer.toLowerCase() === example.answer.toLowerCase()) {
+        // Правильный ответ
+        totalAnswers++;
+        correctAnswers++;
+        totalCoins += example.coins;
+        solvedExamples.add(example.id);
+        
+        showNotification(`🎉 Отлично! +${example.coins} монет!`, 'success');
+        
+        // Обновляем карточку
+        displayExamples();
+        
+        setTimeout(() => {
+            closePopup();
+        }, 1500);
+    } else {
+        // Неправильный ответ
+        totalAnswers++;
+        showNotification('❌ Неправильно. Попробуй еще раз!', 'error');
+        document.getElementById('answerInput').classList.add('shake');
+        setTimeout(() => {
+            document.getElementById('answerInput').classList.remove('shake');
+        }, 500);
+    }
+}
+
+// Показать уведомление
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideInRight 0.3s ease reverse';
+        setTimeout(() => {
+            notification.remove();
+        }, 300);
+    }, 3000);
+}
+
+// Пропустить пример
+function skipExample() {
+    closePopup();
+}
+
+// Показать задания здания
+function showBuildingExercises(buildingType) {
+    const buildingsData = JSON.parse('{{ buildings|safe }}');
+    const building = buildingsData[buildingType];
+    
+    if (!building || building.exercises_count === 0) {
+        showNotification('🏢 В здании "' + building.name + '" пока нет заданий', 'error');
+        return;
+    }
+    
+    // Показываем первое задание из здания
+    showExercisePopup(building.exercises[0]);
+}
+
+// Показать pop-up с заданием
+function showExercisePopup(exercise) {
+    currentExercise = exercise;
+    
+    document.getElementById('exerciseCategory').textContent = exercise.category;
+    document.getElementById('exerciseDifficulty').textContent = exercise.difficulty;
+    document.getElementById('exercisePoints').textContent = exercise.points + ' очков';
+    document.getElementById('exerciseTitle').textContent = exercise.title;
+    document.getElementById('exerciseDescription').textContent = exercise.description;
+    
+    // Создаем контент в зависимости от типа задания
+    let contentHtml = '';
+    
+    if (exercise.category === 'math') {
+        contentHtml = '<input type="text" class="popup-input" id="exerciseAnswerInput" placeholder="Введите числовой ответ" autocomplete="off">';
+    } else {
+        contentHtml = '<textarea class="popup-input" id="exerciseCodeInput" rows="6" placeholder="Напишите код здесь..." style="text-align: left; font-family: monospace;">' + (exercise.starter_code || '') + '</textarea>';
+    }
+    
+    document.getElementById('exerciseContent').innerHTML = contentHtml;
+    
+    // Показываем pop-up
+    const overlay = document.getElementById('exercisePopupOverlay');
+    overlay.style.display = 'flex';
+    
+    // Фокус на поле ввода
+    const input = document.getElementById(exercise.category === 'math' ? 'exerciseAnswerInput' : 'exerciseCodeInput');
+    if (input) input.focus();
+}
+
+// Закрыть pop-up задания
+function closeExercisePopup() {
+    const overlay = document.getElementById('exercisePopupOverlay');
+    overlay.style.display = 'none';
+    currentExercise = null;
+}
+
+// Отправить задание на проверку
+function submitExercise() {
+    if (!currentExercise) return;
+    
+    let answer = '';
+    const mathInput = document.getElementById('exerciseAnswerInput');
+    const codeInput = document.getElementById('exerciseCodeInput');
+    
+    if (mathInput) answer = mathInput.value.trim();
+    if (codeInput) answer = codeInput.value.trim();
+    
+    if (!answer) {
+        showNotification('❌ Сначала введите ответ!', 'error');
+        return;
+    }
+    
+    // Отправка на сервер
+    fetch('/exercises/' + currentExercise.id + '/submit/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: 'code=' + encodeURIComponent(answer)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('🎉 Отлично! Задание выполнено! +' + currentExercise.points + ' очков!', 'success');
+            setTimeout(() => {
+                closeExercisePopup();
+                location.reload(); // Перезагружаем для обновления статистики
+            }, 1500);
+        } else {
+            showNotification('❌ ' + (data.message || 'Попробуйте еще раз!'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('❌ Произошла ошибка при проверке', 'error');
+    });
+}
+
+// Получить CSRF токен
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Открыть здание (старая функция для совместимости)
+function openBuilding(buildingType) {
+    showBuildingExercises(buildingType);
+}
+
+// Инициализация при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    loadExamples();
+    
+    // Обработка Enter в полях ввода
+    document.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            if (document.activeElement.id === 'answerInput') {
+                checkAnswer();
+            } else if (document.activeElement.id === 'exerciseAnswerInput' || document.activeElement.id === 'exerciseCodeInput') {
+                submitExercise();
+            }
+        }
+    });
+    
+    // Закрытие pop-up по клику вне контента
+    document.getElementById('popupOverlay').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closePopup();
+        }
+    });
+    
+    document.getElementById('exercisePopupOverlay').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeExercisePopup();
+        }
+    });
+    
+    // Закрытие по Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closePopup();
+            closeExercisePopup();
+        }
+    });
+});
+</script>
+{% endblock %}

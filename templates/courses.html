@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Курсы - EduAgent{% endblock %}
+{% block page_title %}Все курсы{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title">Все курсы</h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCourseModal">
+            <i class="fas fa-plus me-2"></i>Создать курс
+        </button>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" name="search" class="form-control" placeholder="Поиск по курсам..." value="{{ request.GET.search }}">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select name="category" class="form-select">
+                        <option value="">Все категории</option>
+                        {% for category in categories %}
+                        <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="sort" class="form-select">
+                        <option value="">Сортировать по</option>
+                        <option value="newest" {% if request.GET.sort == 'newest' %}selected{% endif %}>Новизне</option>
+                        <option value="popular" {% if request.GET.sort == 'popular' %}selected{% endif %}>Популярности</option>
+                        <option value="rating" {% if request.GET.sort == 'rating' %}selected{% endif %}>Рейтингу</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2">Применить фильтры</button>
+        </form>
+    </div>
+</div>
+
+<!-- Courses Grid -->
+<div class="row">
+    {% for course in courses %}
+    <div class="col-md-6 col-lg-4 col-xl-3 mb-4">
+        <div class="card h-100">
+            <div class="card-img-top" style="background-color: #f0f4f8; min-height: 160px; display: flex; align-items: center; justify-content: center;">
+                {% if course.image %}
+                <img src="{{ course.image.url }}" alt="{{ course.name }}" style="width: 100%; height: 160px; object-fit: cover;">
+                {% else %}
+                <i class="fas fa-book-open fa-3x text-muted"></i>
+                {% endif %}
+            </div>
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">{{ course.name }}</h5>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-link text-dark p-0" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'course_detail' course.id %}"><i class="fas fa-eye me-2"></i>Просмотр</a></li>
+                            <li><a class="dropdown-item" href="{% url 'course_edit' course.id %}"><i class="fas fa-edit me-2"></i>Редактировать</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="post" action="{% url 'course_delete' course.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Вы уверены, что хотите удалить этот курс?')">
+                                        <i class="fas fa-trash-alt me-2"></i>Удалить
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="card-text text-muted small mb-3 flex-grow-1">
+                    {{ course.description|truncatechars:100|default:"Описание отсутствует" }}
+                </p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="course-stats">
+                        <span class="me-3" data-bs-toggle="tooltip" title="Количество студентов">
+                            <i class="fas fa-users me-1"></i> {{ course.students_count|default:0 }}
+                        </span>
+                    </div>
+                    <span class="badge {% if course.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                        {% if course.is_active %}Активный{% else %}Неактивный{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>Курсы не найдены. Создайте свой первый курс.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if courses.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not courses.has_previous %}disabled{% endif %}">
+            <a class="page-link" href="?page=1{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                <i class="fas fa-angle-double-left"></i>
+            </a>
+        </li>
+        <li class="page-item {% if not courses.has_previous %}disabled{% endif %}">
+            <a class="page-link" href="{% if courses.has_previous %}?page={{ courses.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% else %}#{% endif %}">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+        </li>
+        
+        {% for num in courses.paginator.page_range %}
+            {% if courses.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+            {% elif num > courses.number|add:'-3' and num < courses.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">{{ num }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+        
+        <li class="page-item {% if not courses.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{% if courses.has_next %}?page={{ courses.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% else %}#{% endif %}">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+        </li>
+        <li class="page-item {% if not courses.has_next %}disabled{% endif %}">
+            <a class="page-link" href="?page={{ courses.paginator.num_pages }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                <i class="fas fa-angle-double-right"></i>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+<!-- Create Course Modal -->
+<div class="modal" id="createCourseModal" tabindex="-1" aria-labelledby="createCourseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createCourseModalLabel">Создать новый курс</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'courses' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="courseName" class="form-label">Название курса</label>
+                            <input type="text" class="form-control" id="courseName" name="name" required>
+                        </div>
+                        <div class="col-md-12">
+                            <label for="courseDescription" class="form-label">Описание</label>
+                            <textarea class="form-control" id="courseDescription" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="courseCategory" class="form-label">Категория</label>
+                            <select class="form-select" id="courseCategory" name="category">
+                                <option value="">Выберите категорию</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="courseStatus" class="form-label">Статус</label>
+                            <select class="form-select" id="courseStatus" name="is_active">
+                                <option value="true">Активный</option>
+                                <option value="false">Неактивный</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Создать курс
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}
